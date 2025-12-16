@@ -3,12 +3,14 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"net/http"
+	"time"
+
+	"github.com/RajivTathireddy/minibank/internal/auth"
 	"github.com/RajivTathireddy/minibank/internal/database"
-	"github.com/RajivTathireddy/minibank/internal/hashing"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/lib/pq"
-	"net/http"
 )
 
 type createUserRequest struct {
@@ -31,7 +33,7 @@ func (a *App) handlerCreateUser(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	hash, err := hashing.GetHash(createRequest.Password)
+	hash, err := auth.GetHash(createRequest.Password)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -48,17 +50,18 @@ func (a *App) handlerCreateUser(c *gin.Context) {
 	c.JSON(http.StatusOK, userResponse{Id: user.ID.String(), Name: user.Name, Email: user.Email, Created_at: user.CreatedAt.Format(http.TimeFormat)})
 }
 
-type getUserRequest struct {
-	Email string `binding:"required,email" json:"email"`
-}
-
 func (a *App) handlerGetUser(c *gin.Context) {
-	var getRequest getUserRequest
-	if err := c.ShouldBindJSON(&getRequest); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	id := c.Param("id")
+	if id == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
 		return
 	}
-	user, err := a.db.GetUserbyEmail(c, getRequest.Email)
+	userId, err := uuid.Parse(id)
+	if id == "" {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	user, err := a.db.GetUserById(c, userId)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
@@ -71,7 +74,7 @@ func (a *App) handlerGetUser(c *gin.Context) {
 }
 
 type loginRequest struct {
-	Email string `binding:"required,email" json:"email"`
+	Email    string `binding:"required,email" json:"email"`
 	Password string `binding:"required" json:"password"`
 }
 
@@ -90,33 +93,70 @@ func (a *App) handlerUserLogin(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	err = hashing.Compare(loginRequest.Password,user.Hash)
+	err = auth.Compare(loginRequest.Password, user.Hash)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"msg":"login successful"})
-}
 
-func (a *App) handlerDeleteUser(c *gin.Context) {
-	var getRequest getUserRequest
-	if err := c.ShouldBindJSON(&getRequest); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		return
-	}
-	user, err := a.db.GetUserbyEmail(c, getRequest.Email)
+	accessToken, err := auth.MakeJWT(
+		user.ID,
+		a.secret,
+		time.Hour,
+	)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
-			return
-		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-	err = a.db.DeleteUserbyEmail(c,user.Email)
+
+	refreshToken, err := auth.MakeRefreshToken()
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	_, err = a.db.CreateRefreshToken(c, database.CreateRefreshTokenParams{
+		UserID:    user.ID,
+		Token:     refreshToken,
+		ExpiresAt: time.Now().UTC().Add(time.Hour * 24 * 60),
+	})
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	response := struct {
+		User         userResponse
+		Token        string
+		RefreshToken string
+	}{User: userResponse{
+		Id:         user.ID.String(),
+		Name:       user.Name,
+		Email:      user.Email,
+		Created_at: user.CreatedAt.Format(http.TimeFormat)},
+		Token:        accessToken,
+		RefreshToken: refreshToken,
+	}
+	c.JSON(http.StatusOK, response)
+}
+
+func (a *App) handlerDeleteUser(c *gin.Context) {
+	id := c.Param("id")
+	if id == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid id"})
+		return
+	}
+	userId, err := uuid.Parse(id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	rows, err := a.db.DeleteUserbyID(c, userId)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "unble to delete user"})
 		return
 	}
-	c.JSON(http.StatusNoContent,gin.H{} )
+	if rows == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+		return
+	}
+	c.Status(http.StatusNoContent)
 }

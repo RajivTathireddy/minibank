@@ -44,13 +44,16 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
-const deleteUserbyEmail = `-- name: DeleteUserbyEmail :exec
-DELETE FROM users WHERE email = $1
+const deleteUserbyID = `-- name: DeleteUserbyID :execrows
+DELETE FROM users WHERE id = $1
 `
 
-func (q *Queries) DeleteUserbyEmail(ctx context.Context, email string) error {
-	_, err := q.db.ExecContext(ctx, deleteUserbyEmail, email)
-	return err
+func (q *Queries) DeleteUserbyID(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteUserbyID, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const getUserById = `-- name: GetUserById :one

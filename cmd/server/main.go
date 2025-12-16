@@ -19,6 +19,7 @@ import (
 type App struct {
 	router *gin.Engine
 	db     *database.Queries
+	secret string
 }
 
 func main() {
@@ -30,7 +31,12 @@ func main() {
 	if dbPath == "" {
 		log.Fatal("unable to get db url")
 	}
+	secret := os.Getenv("JWT_SECRET")
+	if dbPath == "" {
+		log.Fatal("unable to get db url")
+	}
 	app := App{}
+	app.secret = secret
 	db, err := sql.Open("postgres", dbPath)
 	if err != nil {
 		log.Fatal("unable to connect to database")

@@ -6,9 +6,12 @@ import (
 
 func (a *App) routes() *gin.Engine {
 	router := gin.Default()
-	router.POST("/users", a.handlerCreateUser)
-	router.GET("/users", a.handlerGetUser)
-	router.POST("/login", a.handlerUserLogin)
-	router.DELETE("/users", a.handlerDeleteUser)
+	router.POST("/api/users", a.handlerCreateUser)
+	router.GET("/api/users/:id", a.handlerGetUser)
+	router.POST("/api/login", a.handlerUserLogin)
+	router.DELETE("/api/users/:id", a.handlerDeleteUser)
+
+	router.POST("api/revoke", a.handlerRevoke)
+	router.POST("api/refresh", a.handlerRefresh)
 	return router
 }

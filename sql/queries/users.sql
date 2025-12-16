@@ -11,5 +11,5 @@ SELECT * FROM users WHERE id = $1;
 SELECT * FROM users WHERE email = $1;
 
 
--- name: DeleteUserbyEmail :exec
-DELETE FROM users WHERE email = $1;
+-- name: DeleteUserbyID :execrows
+DELETE FROM users WHERE id = $1;
