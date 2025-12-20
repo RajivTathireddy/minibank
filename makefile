@@ -1,6 +1,9 @@
-.PHONY: run test upmigrate downmigrate statusm versionm
+.PHONY: run test upmigrate downmigrate statusm versionm sqlc
 run:
 	go run ./cmd/server/
+
+sqlc:
+	sqlc generate
 
 test:
 	go test ./...

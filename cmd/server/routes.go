@@ -5,13 +5,23 @@ import (
 )
 
 func (a *App) routes() *gin.Engine {
-	router := gin.Default()
-	router.POST("/api/users", a.handlerCreateUser)
-	router.GET("/api/users/:id", a.handlerGetUser)
-	router.POST("/api/login", a.handlerUserLogin)
-	router.DELETE("/api/users/:id", a.handlerDeleteUser)
-
-	router.POST("api/revoke", a.handlerRevoke)
-	router.POST("api/refresh", a.handlerRefresh)
-	return router
+    router := gin.Default()
+    router.POST("/api/login", a.handlerUserLogin)
+    router.POST("/api/users", a.handlerCreateUser)
+    router.POST("/api/refresh", a.handlerRefresh) 
+    protected := router.Group("/")
+    protected.Use(a.AuthMiddleware())
+    {
+        protected.POST("api/revoke", a.handlerRevoke)
+        
+        protected.GET("/api/users/:id", a.handlerGetUser)
+        protected.DELETE("/api/users/:id", a.handlerDeleteUser)
+        
+        protected.POST("/api/accounts", a.handlerCreateAccount)
+        protected.GET("/api/accounts/:id", a.handlerGetAccount)
+        protected.GET("/api/accounts", a.handlerGetAccounts)
+        protected.DELETE("/api/accounts/:id", a.handlerDeleteAccount)
+        protected.POST("/api/accounts/:id/balance", a.handlerUpdateAccountBalance)
+    }
+    return router
 }
