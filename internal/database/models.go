@@ -18,6 +18,13 @@ type Account struct {
 	Balance   int64     `json:"balance"`
 }
 
+type Entry struct {
+	ID        uuid.UUID `json:"id"`
+	AccountID uuid.UUID `json:"account_id"`
+	Amount    int64     `json:"amount"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type RefreshToken struct {
 	Token     string       `json:"token"`
 	CreatedAt time.Time    `json:"created_at"`
@@ -25,6 +32,14 @@ type RefreshToken struct {
 	UserID    uuid.UUID    `json:"user_id"`
 	ExpiresAt time.Time    `json:"expires_at"`
 	RevokedAt sql.NullTime `json:"revoked_at"`
+}
+
+type Transfer struct {
+	ID        uuid.UUID `json:"id"`
+	FromAccID uuid.UUID `json:"from_acc_id"`
+	ToAccID   uuid.UUID `json:"to_acc_id"`
+	Amount    int64     `json:"amount"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type User struct {
