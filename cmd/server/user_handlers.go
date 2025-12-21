@@ -62,13 +62,13 @@ func (a *App) handlerGetUser(c *gin.Context) {
 		return
 	}
 	userIDInterface, exists := c.Get("userID")
-    if !exists {
-        c.JSON(http.StatusInternalServerError, gin.H{"error": "User ID not found in context"})
-        return
-    }
-    userID := userIDInterface.(uuid.UUID)
-	if userID != targetUserID{
-		c.JSON(http.StatusForbidden, gin.H{"error":"you do not have permission to delete this user"})
+	if !exists {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "User ID not found in context"})
+		return
+	}
+	userID := userIDInterface.(uuid.UUID)
+	if userID != targetUserID {
+		c.JSON(http.StatusForbidden, gin.H{"error": "you do not have permission to delete this user"})
 		return
 	}
 	user, err := a.db.GetUserById(c, userID)
@@ -134,23 +134,23 @@ func (a *App) handlerUserLogin(c *gin.Context) {
 		return
 	}
 	c.SetCookieData(&http.Cookie{
-      Name:   "access_token",
-      Value:  accessToken,
-      Path:   "/",
-      Domain:   "localhost",
-      Expires:  time.Now().Add(1 * time.Hour),
-      MaxAge:   3600,
-      Secure:   true,
-      HttpOnly: true,
-      SameSite: http.SameSiteLaxMode,
-    })
-	response := struct{
+		Name:     "access_token",
+		Value:    accessToken,
+		Path:     "/",
+		Domain:   "localhost",
+		Expires:  time.Now().Add(1 * time.Hour),
+		MaxAge:   3600,
+		Secure:   true,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
+	response := struct {
 		User         userResponse
 		RefreshToken string
 	}{User: userResponse{
-		Id: user.ID.String(),
-		Name: user.Name,
-		Email: user.Email,
+		Id:         user.ID.String(),
+		Name:       user.Name,
+		Email:      user.Email,
 		Created_at: user.CreatedAt.Format(http.TimeFormat)},
 		RefreshToken: refreshToken,
 	}
@@ -158,40 +158,40 @@ func (a *App) handlerUserLogin(c *gin.Context) {
 }
 
 func (a *App) handlerDeleteUser(c *gin.Context) {
-    id := c.Param("id")
-    targetUserID, err := uuid.Parse(id)
-    if err != nil {
-        c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID format"})
-        return
-    }
-    userIDInterface, exists := c.Get("userID")
-    if !exists {
-        c.JSON(http.StatusInternalServerError, gin.H{"error": "User ID not found in context"})
-        return
-    }
-    userID := userIDInterface.(uuid.UUID)
-	if userID != targetUserID{
-		c.JSON(http.StatusForbidden, gin.H{"error":"you do not have permission to delete this user"})
+	id := c.Param("id")
+	targetUserID, err := uuid.Parse(id)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID format"})
 		return
 	}
-    rowsAffected, err := a.db.DeleteUserbyID(c, targetUserID)
-    if err != nil {
-        c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete user"})
-        return
-    }
+	userIDInterface, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "User ID not found in context"})
+		return
+	}
+	userID := userIDInterface.(uuid.UUID)
+	if userID != targetUserID {
+		c.JSON(http.StatusForbidden, gin.H{"error": "you do not have permission to delete this user"})
+		return
+	}
+	rowsAffected, err := a.db.DeleteUserbyID(c, targetUserID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete user"})
+		return
+	}
 
-    if rowsAffected == 0 {
-        c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
-        return
-    }
+	if rowsAffected == 0 {
+		c.JSON(http.StatusNotFound, gin.H{"error": "User not found"})
+		return
+	}
 
-    http.SetCookie(c.Writer, &http.Cookie{
-        Name:     "access_token",
-        Value:    "",
-        Path:     "/",
-        MaxAge:   -1,
-        HttpOnly: true,
-    })
+	http.SetCookie(c.Writer, &http.Cookie{
+		Name:     "access_token",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+	})
 
-    c.Status(http.StatusNoContent)
+	c.Status(http.StatusNoContent)
 }

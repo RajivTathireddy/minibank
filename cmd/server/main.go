@@ -19,6 +19,7 @@ import (
 type App struct {
 	router *gin.Engine
 	db     *database.Queries
+	store  *database.Store
 	secret string
 }
 
@@ -42,6 +43,7 @@ func main() {
 		log.Fatal("unable to connect to database")
 	}
 	app.db = database.New(db)
+	app.store = database.NewStore(db)
 	app.router = app.routes()
 	srv := &http.Server{
 		Addr:    ":8080",

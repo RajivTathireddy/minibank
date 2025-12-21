@@ -16,4 +16,4 @@ SELECT id, user_id, created_at, balance FROM accounts WHERE id = $1;
 SELECT id, user_id, created_at, balance FROM accounts WHERE user_id = $1;
 
 -- name: UpdateAccountBalance :one
-UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND user_id = $3 RETURNING *;
+UPDATE accounts SET balance = balance + $1 WHERE id = $2 RETURNING *;

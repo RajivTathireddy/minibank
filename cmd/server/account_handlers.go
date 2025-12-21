@@ -118,7 +118,7 @@ func (a *App) handlerDeleteAccount(c *gin.Context) {
 }
 
 type updateBalanceRequest struct {
-    Amount int64 `json:"amount" binding:"required"`
+	Amount int64 `json:"amount" binding:"required"`
 }
 
 func (a *App) handlerUpdateAccountBalance(c *gin.Context) {
@@ -135,18 +135,10 @@ func (a *App) handlerUpdateAccountBalance(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	userIDInterface, exists := c.Get("userID")
-	if !exists {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "User ID not found in context"})
-		return
-	}
-	requesterID := userIDInterface.(uuid.UUID)
-
 	updatedAccount, err := a.db.UpdateAccountBalance(c, database.UpdateAccountBalanceParams{
-        Balance: req.Amount,
-        ID: accountID,
-        UserID: requesterID,
-    })
+		Balance: req.Amount,
+		ID:      accountID,
+	})
 
 	if err != nil {
 		if err == sql.ErrNoRows {

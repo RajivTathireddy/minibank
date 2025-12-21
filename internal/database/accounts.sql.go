@@ -97,17 +97,16 @@ func (q *Queries) GetAccountsByUserId(ctx context.Context, userID uuid.UUID) ([]
 }
 
 const updateAccountBalance = `-- name: UpdateAccountBalance :one
-UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND user_id = $3 RETURNING id, user_id, created_at, balance
+UPDATE accounts SET balance = balance + $1 WHERE id = $2 RETURNING id, user_id, created_at, balance
 `
 
 type UpdateAccountBalanceParams struct {
 	Balance int64     `json:"balance"`
 	ID      uuid.UUID `json:"id"`
-	UserID  uuid.UUID `json:"user_id"`
 }
 
 func (q *Queries) UpdateAccountBalance(ctx context.Context, arg UpdateAccountBalanceParams) (Account, error) {
-	row := q.db.QueryRowContext(ctx, updateAccountBalance, arg.Balance, arg.ID, arg.UserID)
+	row := q.db.QueryRowContext(ctx, updateAccountBalance, arg.Balance, arg.ID)
 	var i Account
 	err := row.Scan(
 		&i.ID,
